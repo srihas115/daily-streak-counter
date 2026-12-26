@@ -10,28 +10,7 @@ const NOT_AUTHORIZED_HTML = `<!DOCTYPE html>
   :root {
     color-scheme: light dark;
     --coffee-bean: #220901;
-    --dark-garnet: #621708;
-    --oxblood: #941b0c;
-    --rusty-spice: #bc3908;
     --orange: #f6aa1c;
-    --bg: #fdf6ee;
-    --fg: var(--coffee-bean);
-    --muted: var(--dark-garnet);
-    --code-bg: #f4e4d4;
-    --icon: #8b4d38;
-    --icon-hover-bg: color-mix(in srgb, var(--rusty-spice) 10%, transparent);
-    --icon-hover-fg: var(--coffee-bean);
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: var(--coffee-bean);
-      --fg: #fff3e3;
-      --muted: #e4c2a3;
-      --code-bg: #3f1206;
-      --icon: #c99c7c;
-      --icon-hover-bg: color-mix(in srgb, var(--orange) 12%, transparent);
-      --icon-hover-fg: var(--orange);
-    }
   }
   ::selection { background: var(--orange); color: var(--coffee-bean); }
   * { box-sizing: border-box; }
@@ -39,8 +18,11 @@ const NOT_AUTHORIZED_HTML = `<!DOCTYPE html>
     margin: 0;
     height: 100%;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    background: var(--bg);
-    color: var(--fg);
+    background: #fff;
+    color: #111;
+  }
+  @media (prefers-color-scheme: dark) {
+    html, body { background: #111; color: #f2f2f2; }
   }
   .wrap {
     min-height: 100vh;
@@ -53,11 +35,17 @@ const NOT_AUTHORIZED_HTML = `<!DOCTYPE html>
   }
   .lock { font-size: 40px; margin-bottom: 4px; }
   h1 { font-size: 18px; font-weight: 700; margin: 0 0 16px 0; }
-  p { font-size: 13px; color: var(--muted); margin: 0 0 4px; max-width: 32ch; }
+  p { font-size: 13px; color: #666; margin: 0 0 4px; max-width: 32ch; }
+  @media (prefers-color-scheme: dark) {
+    p { color: #999; }
+  }
   code {
-    background: var(--code-bg);
+    background: #f2f2f2;
     padding: 2px 6px;
     border-radius: 4px;
+  }
+  @media (prefers-color-scheme: dark) {
+    code { background: #262626; }
   }
   .wrap > :first-child { margin-top: auto; }
   .footer-links {
@@ -72,12 +60,16 @@ const NOT_AUTHORIZED_HTML = `<!DOCTYPE html>
     width: 32px;
     height: 32px;
     border-radius: 8px;
-    color: var(--icon);
+    color: #999;
     transition: background-color 0.15s, color 0.15s;
   }
   .footer-icon:hover {
-    background: var(--icon-hover-bg);
-    color: var(--icon-hover-fg);
+    background: rgba(0, 0, 0, 0.06);
+    color: #555;
+  }
+  @media (prefers-color-scheme: dark) {
+    .footer-icon { color: #888; }
+    .footer-icon:hover { background: rgba(255, 255, 255, 0.08); color: #ddd; }
   }
 </style>
 </head>

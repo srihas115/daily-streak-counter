@@ -7,101 +7,101 @@
   --rusty-spice: #bc3908;
   --orange: #f6aa1c;
 
-  --bg: #fdf6ee;
-  --fg: var(--coffee-bean);
-  --muted: var(--dark-garnet);
-  --muted-2: #7a3119;
-  --border: #e0c2ae;
-  --panel-bg: #fffaf3;
-  --code-bg: #f4e4d4;
-  --checked-in-bg: #fae0b8;
-  --gear-color: #8b4d38;
-  --gear-hover-bg: color-mix(in srgb, var(--rusty-spice) 10%, transparent);
-  --gear-hover-color: var(--coffee-bean);
-  --row-alt-bg: color-mix(in srgb, var(--dark-garnet) 4%, transparent);
-  --error: var(--oxblood);
+  --bg: #fff;
+  --fg: #111;
+  --muted: #666;
+  --muted-2: #888;
+  --border: #ccc;
+  --panel-bg: #fff;
+  --code-bg: #f2f2f2;
+  --checked-in-bg: #fdeed2;
+  --gear-color: #999;
+  --gear-hover-bg: rgba(0, 0, 0, 0.06);
+  --gear-hover-color: #555;
+  --row-alt-bg: rgba(0, 0, 0, 0.03);
+  --error: #dc2626;
   --accent: var(--rusty-spice);
   --accent-hover: var(--oxblood);
   --accent-text: var(--oxblood);
-  --accent-ink: #fffaf3;
-  --disabled-bg: #d8c1b0;
-  --disabled-fg: #5a2d1d;
-  --line: color-mix(in srgb, var(--dark-garnet) 16%, transparent);
+  --accent-ink: #fff;
+  --disabled-bg: #9ca3af;
+  --disabled-fg: #fff;
+  --line: color-mix(in srgb, var(--fg) 13%, transparent);
   --selection-bg: var(--orange);
   --selection-fg: var(--coffee-bean);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: var(--coffee-bean);
-    --fg: #fff3e3;
-    --muted: #e4c2a3;
-    --muted-2: #c99c7c;
-    --border: var(--dark-garnet);
-    --panel-bg: #2f0e04;
-    --code-bg: #3f1206;
-    --checked-in-bg: #4a1406;
-    --gear-color: #c99c7c;
-    --gear-hover-bg: color-mix(in srgb, var(--orange) 12%, transparent);
-    --gear-hover-color: var(--orange);
-    --row-alt-bg: color-mix(in srgb, var(--orange) 5%, transparent);
-    --error: #ff8a65;
+    --bg: #111;
+    --fg: #f2f2f2;
+    --muted: #ccc;
+    --muted-2: #999;
+    --border: #444;
+    --panel-bg: #1a1a1a;
+    --code-bg: #262626;
+    --checked-in-bg: #3b1306;
+    --gear-color: #888;
+    --gear-hover-bg: rgba(255, 255, 255, 0.08);
+    --gear-hover-color: #ddd;
+    --row-alt-bg: rgba(255, 255, 255, 0.04);
+    --error: #f87171;
     --accent: var(--orange);
     --accent-hover: #ffba38;
     --accent-text: var(--orange);
     --accent-ink: var(--coffee-bean);
-    --disabled-bg: #572515;
-    --disabled-fg: #c99c7c;
-    --line: color-mix(in srgb, var(--orange) 18%, transparent);
+    --disabled-bg: #4b5563;
+    --disabled-fg: #e5e7eb;
+    --line: color-mix(in srgb, var(--fg) 13%, transparent);
   }
 }
 
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #fdf6ee;
-  --fg: var(--coffee-bean);
-  --muted: var(--dark-garnet);
-  --muted-2: #7a3119;
-  --border: #e0c2ae;
-  --panel-bg: #fffaf3;
-  --code-bg: #f4e4d4;
-  --checked-in-bg: #fae0b8;
-  --gear-color: #8b4d38;
-  --gear-hover-bg: color-mix(in srgb, var(--rusty-spice) 10%, transparent);
-  --gear-hover-color: var(--coffee-bean);
-  --row-alt-bg: color-mix(in srgb, var(--dark-garnet) 4%, transparent);
-  --error: var(--oxblood);
+  --bg: #fff;
+  --fg: #111;
+  --muted: #666;
+  --muted-2: #888;
+  --border: #ccc;
+  --panel-bg: #fff;
+  --code-bg: #f2f2f2;
+  --checked-in-bg: #fdeed2;
+  --gear-color: #999;
+  --gear-hover-bg: rgba(0, 0, 0, 0.06);
+  --gear-hover-color: #555;
+  --row-alt-bg: rgba(0, 0, 0, 0.03);
+  --error: #dc2626;
   --accent: var(--rusty-spice);
   --accent-hover: var(--oxblood);
   --accent-text: var(--oxblood);
-  --accent-ink: #fffaf3;
-  --disabled-bg: #d8c1b0;
-  --disabled-fg: #5a2d1d;
-  --line: color-mix(in srgb, var(--dark-garnet) 16%, transparent);
+  --accent-ink: #fff;
+  --disabled-bg: #9ca3af;
+  --disabled-fg: #fff;
+  --line: color-mix(in srgb, var(--fg) 13%, transparent);
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: var(--coffee-bean);
-  --fg: #fff3e3;
-  --muted: #e4c2a3;
-  --muted-2: #c99c7c;
-  --border: var(--dark-garnet);
-  --panel-bg: #2f0e04;
-  --code-bg: #3f1206;
-  --checked-in-bg: #4a1406;
-  --gear-color: #c99c7c;
-  --gear-hover-bg: color-mix(in srgb, var(--orange) 12%, transparent);
-  --gear-hover-color: var(--orange);
-  --row-alt-bg: color-mix(in srgb, var(--orange) 5%, transparent);
-  --error: #ff8a65;
+  --bg: #111;
+  --fg: #f2f2f2;
+  --muted: #ccc;
+  --muted-2: #999;
+  --border: #444;
+  --panel-bg: #1a1a1a;
+  --code-bg: #262626;
+  --checked-in-bg: #3b1306;
+  --gear-color: #888;
+  --gear-hover-bg: rgba(255, 255, 255, 0.08);
+  --gear-hover-color: #ddd;
+  --row-alt-bg: rgba(255, 255, 255, 0.04);
+  --error: #f87171;
   --accent: var(--orange);
   --accent-hover: #ffba38;
   --accent-text: var(--orange);
   --accent-ink: var(--coffee-bean);
-  --disabled-bg: #572515;
-  --disabled-fg: #c99c7c;
-  --line: color-mix(in srgb, var(--orange) 18%, transparent);
+  --disabled-bg: #4b5563;
+  --disabled-fg: #e5e7eb;
+  --line: color-mix(in srgb, var(--fg) 13%, transparent);
 }
 
 ::selection {
@@ -496,7 +496,7 @@ code {
 .dashboard button { margin: 0; padding: 12px 17px; border-radius: 11px; background: var(--accent); color: var(--accent-ink); font-family: inherit; font-size: 14px; }
 .dashboard button:hover:enabled { background: var(--accent-hover); }
 .dashboard button.secondary { background: var(--code-bg); color: var(--fg); }
-.dashboard button.secondary:hover:enabled { background: color-mix(in srgb, var(--rusty-spice) 16%, var(--code-bg)); }
+.dashboard button.secondary:hover:enabled { background: var(--gear-hover-bg); }
 .dashboard button.complete { color: var(--accent-text); background: color-mix(in srgb, var(--accent) 12%, transparent); opacity: 1; }
 .dashboard article, .first-streak, .dashboard form {
   padding: 22px;
