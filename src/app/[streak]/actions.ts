@@ -29,9 +29,10 @@ export async function setDescriptionAction(
 // the locked button, and (if correct) it logs in AND checks in in one shot.
 export async function loginAndCheckInAction(
   slug: string,
+  email: string,
   password: string
 ): Promise<{ ok: true; result: StreakDisplay } | { ok: false }> {
-  const { ok } = await loginAction(password);
+  const { ok } = await loginAction(email, password);
   if (!ok) return { ok: false };
   const result = await checkIn(slug);
   return { ok: true, result };

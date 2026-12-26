@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <defs>
+    <linearGradient id="fire" x2="0" y2="1"><stop stop-color="#BC3908"/><stop offset=".54" stop-color="#F6AA1C"/><stop offset="1" stop-color="#F6AA1C"/></linearGradient>
+    <linearGradient id="ember" x2="0" y2="1"><stop stop-color="#220901"/><stop offset=".65" stop-color="#621708"/><stop offset="1" stop-color="#941B0C"/></linearGradient>
+  </defs>
+  <rect width="32" height="32" rx="8" fill="url(#ember)"/>
+  <path fill="url(#fire)" d="M15 2.7c.3 7.6-9.7 10-9.7 18a10.8 10.8 0 0 0 21.5-1.3c0-4-1.9-7.6-5-10.2.5 2.9-.4 4.4-1.5 5.1C21.1 8.6 18.3 5 15 2.7Z"/>
+  <path d="m11 20.7 3.4 3.4 6.8-6.8" fill="none" stroke="#220901" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

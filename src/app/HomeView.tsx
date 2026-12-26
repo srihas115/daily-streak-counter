@@ -1,10 +1,11 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import Dashboard from "./Dashboard";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { StreakDisplay } from "@/lib/streaks";
-import { changePasswordAction, loginAction, setInitialPasswordAction, setSiteDescriptionAction, setThemeAction } from "./actions";
+import { verifyEmailAction, changePasswordAction, loginAction, logoutAction, setSiteDescriptionAction, setThemeAction } from "./actions";
+import PasswordSetup from "./PasswordSetup";
 import Footer from "./Footer";
 import { GO_HOME_EVENT } from "./Nav";
 
@@ -12,25 +13,24 @@ type Streak = StreakDisplay & { checkedInToday: boolean };
 
 type Props = {
   authenticated: boolean;
-  passwordSet: boolean;
   siteDescription: string;
   streaks: Streak[];
 };
 
-export default function HomeView({ authenticated, passwordSet, siteDescription, streaks }: Props) {
+export default function HomeView({ authenticated, siteDescription, streaks }: Props) {
+  const key = useSearchParams().get("key");
+
   const router = useRouter();
 
-  const [viewerDismissed, setViewerDismissed] = useState(false);
-  const [loginOpen, setLoginOpen] = useState(false);
+  const [verify, setVerify] = useState(false);
+  const [settingUp, setSettingUp] = useState(false);
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loginError, setLoginError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
-  const [setupPassword, setSetupPassword] = useState("");
-  const [setupConfirm, setSetupConfirm] = useState("");
-  const [setupError, setSetupError] = useState<string | null>(null);
-
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [newPasswordConfirm, setNewPasswordConfirm] = useState("");
   const [passwordChangeMsg, setPasswordChangeMsg] = useState<string | null>(null);
@@ -40,48 +40,36 @@ export default function HomeView({ authenticated, passwordSet, siteDescription, 
   useEffect(() => {
     function handleGoHome() {
       setSettingsOpen(false);
-      setViewerDismissed(false);
-      setLoginOpen(false);
     }
     window.addEventListener(GO_HOME_EVENT, handleGoHome);
     return () => window.removeEventListener(GO_HOME_EVENT, handleGoHome);
   }, []);
-
-  async function handleFirstRunSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setSetupError(null);
-    if (setupPassword.length < 4) {
-      setSetupError("Use at least 4 characters");
-      return;
-    }
-    if (setupPassword !== setupConfirm) {
-      setSetupError("Passwords don't match");
-      return;
-    }
-    setPending(true);
-    try {
-      const result = await setInitialPasswordAction(setupPassword);
-      if (!result.ok) {
-        setSetupError("A password is already set — reload the page");
-        return;
-      }
-      router.refresh();
-    } finally {
-      setPending(false);
-    }
-  }
 
   async function handleLoginSubmit(e: React.FormEvent) {
     e.preventDefault();
     setLoginError(null);
     setPending(true);
     try {
-      const { ok } = await loginAction(password);
+      if (verify) {
+        const data = new FormData(e.currentTarget as HTMLFormElement);
+        if (!await verifyEmailAction(email, String(data.get("otp")))) {
+          setLoginError("Check your verification code.");
+          return;
+        }
+        setVerify(false);
+      }
+      const { ok, verify: needsCode } = await loginAction(email, password);
+      if (needsCode) {
+        setVerify(true);
+        setLoginError("Enter the verification code sent to your email.");
+        return;
+      }
       if (!ok) {
-        setLoginError("Incorrect password");
+        setLoginError("Could not sign in. Check your email and password.");
         return;
       }
       setPassword("");
+      setSettingsOpen(false);
       router.refresh();
     } finally {
       setPending(false);
@@ -91,15 +79,19 @@ export default function HomeView({ authenticated, passwordSet, siteDescription, 
   async function handleChangePassword(e: React.FormEvent) {
     e.preventDefault();
     setPasswordChangeMsg(null);
-    if (newPassword.length < 4) {
-      setPasswordChangeMsg("Use at least 4 characters");
+    if (newPassword.length < 12) {
+      setPasswordChangeMsg("Use at least 12 characters");
       return;
     }
     if (newPassword !== newPasswordConfirm) {
       setPasswordChangeMsg("Passwords don't match");
       return;
     }
-    await changePasswordAction(newPassword);
+    if (!(await changePasswordAction(currentPassword, newPassword))) {
+      setPasswordChangeMsg("Could not update password. Try a different password or sign in again.");
+      return;
+    }
+    setCurrentPassword("");
     setNewPassword("");
     setNewPasswordConfirm("");
     setPasswordChangeMsg("Password updated");
@@ -121,7 +113,6 @@ export default function HomeView({ authenticated, passwordSet, siteDescription, 
     router.refresh();
   }
 
-  const showTable = authenticated || viewerDismissed || !passwordSet;
 
   return (
     <div className="page home-page">
@@ -148,6 +139,9 @@ export default function HomeView({ authenticated, passwordSet, siteDescription, 
               <label className="settings-label" htmlFor="new-password">
                 Change password
               </label>
+              <input type="password" autoComplete="current-password" required
+                placeholder="Current password" value={currentPassword}
+                onChange={e => setCurrentPassword(e.target.value)} />
               <input
                 id="new-password"
                 type="password"
@@ -197,112 +191,51 @@ export default function HomeView({ authenticated, passwordSet, siteDescription, 
               </button>
             </div>
 
-            <Footer />
+            <form action={logoutAction}>
+              <button type="submit">Sign out</button>
+            </form>
           </div>
         ) : (
           <div className="page-fade home-main">
-            <h1 className="home-title">Daily Streak Counter</h1>
+            {!authenticated && <h1 className="home-title">Daily Streak Counter</h1>}
 
-            {!passwordSet ? (
-              <form className="password-inline" onSubmit={handleFirstRunSubmit}>
-                <div className="settings-note">Set up your password to enable check-ins.</div>
-                <input
-                  type="password"
-                  value={setupPassword}
-                  onChange={(e) => setSetupPassword(e.target.value)}
-                  placeholder="Choose a password"
-                  autoFocus
-                />
-                <input
-                  type="password"
-                  value={setupConfirm}
-                  onChange={(e) => setSetupConfirm(e.target.value)}
-                  placeholder="Confirm password"
-                  style={{ marginTop: 8 }}
-                />
-                <button type="submit" disabled={pending}>
-                  Set password
-                </button>
-                {setupError ? <div className="login-error">{setupError}</div> : null}
-              </form>
-            ) : !authenticated && !viewerDismissed ? (
+            {!authenticated ? (
               <div className="landing-choice">
-                {!loginOpen ? (
-                  <div className="landing-choice-buttons">
-                    <button type="button" onClick={() => setLoginOpen(true)}>
-                      Enter Password
-                    </button>
-                    <button type="button" className="password-cancel" onClick={() => setViewerDismissed(true)}>
-                      Continue as Viewer
-                    </button>
-                  </div>
-                ) : (
+                {settingUp ? <PasswordSetup email={email} onClose={() => setSettingUp(false)} /> : (
                   <form className="password-inline" onSubmit={handleLoginSubmit}>
-                    <input
+                    <input type="email" autoComplete="username" required autoFocus
+                      aria-label="Email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
+                    <input autoComplete="current-password" required aria-label="Password"
                       type="password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Password"
-                      autoFocus
                     />
+                    {verify && <input type="text" name="otp" required autoComplete="one-time-code" placeholder="Verification code" />}
                     <div className="password-inline-actions">
-                      <button type="submit" disabled={pending || !password}>
-                        Log in
-                      </button>
-                      <button type="button" className="password-cancel" onClick={() => setLoginOpen(false)}>
-                        Cancel
+                      <button type="submit" disabled={pending || !email || !password}>
+                        Sign in
                       </button>
                     </div>
+                    <button type="button" className="password-cancel" onClick={() => {
+                      if (!email.trim()) return setLoginError("Enter your email first.");
+                      setLoginError(null);
+                      setPassword("");
+                      setVerify(false);
+                      setSettingUp(true);
+                    }}>Set or reset password</button>
                     {loginError ? <div className="login-error">{loginError}</div> : null}
                   </form>
                 )}
               </div>
             ) : null}
 
-            {siteDescription ? <div className="site-description">{siteDescription}</div> : null}
+            {authenticated ? <Dashboard streaks={streaks} accessKey={key} description={siteDescription} />
+              : siteDescription && <div className="site-description">{siteDescription}</div>}
 
-            {showTable ? (
-              <div className="table-scroll">
-                <table className="streak-table">
-                  <thead>
-                    <tr>
-                      <th>dstreak</th>
-                      <th>Description</th>
-                      <th>Current</th>
-                      <th>Today</th>
-                      <th>Next goal</th>
-                      <th>Longest</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {streaks.length === 0 ? (
-                      <tr>
-                        <td colSpan={6} className="empty-row">
-                          No dstreaks yet — visit a path like /morning to create one.
-                        </td>
-                      </tr>
-                    ) : (
-                      streaks.map((s) => (
-                        <tr key={s.slug}>
-                          <td>
-                            <Link href={`/${s.slug}`}>/{s.slug}</Link>
-                          </td>
-                          <td>{s.description}</td>
-                          <td>{s.count}</td>
-                          <td>{s.checkedInToday ? "✓" : "—"}</td>
-                          <td>{s.nextMilestone}</td>
-                          <td>{s.longest}</td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            ) : null}
-
-            <Footer />
           </div>
         )}
+        <Footer />
       </div>
     </div>
   );

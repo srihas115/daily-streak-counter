@@ -4,16 +4,15 @@ import { listAllStreaks } from "@/lib/streaks";
 import HomeView from "./HomeView";
 
 export default async function Home() {
-  const [authenticated, settings, streaks] = await Promise.all([
-    isAuthenticated(),
+  const authenticated = await isAuthenticated();
+  const [settings, streaks] = await Promise.all([
     getAppSettings(),
-    listAllStreaks(),
+    authenticated ? listAllStreaks() : [],
   ]);
 
   return (
     <HomeView
       authenticated={authenticated}
-      passwordSet={settings.passwordSet}
       siteDescription={settings.siteDescription}
       streaks={streaks}
     />

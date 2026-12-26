@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 
 export const GO_HOME_EVENT = "dsc:go-home";
 
@@ -16,6 +16,8 @@ export const GO_HOME_EVENT = "dsc:go-home";
 // Dispatching a plain event lets HomeView (which owns that state) react to
 // the click without any shared state/context plumbing.
 export default function Nav() {
+  const key = useSearchParams().get("key");
+  const query = key ? { key } : {};
   const pathname = usePathname();
 
   function handleClick(e: React.MouseEvent) {
@@ -26,7 +28,7 @@ export default function Nav() {
   }
 
   return (
-    <Link href="/" className="home-btn" aria-label="Home" onClick={handleClick}>
+    <Link href={{ pathname: "/", query }} className="home-btn" aria-label="Home" onClick={handleClick}>
       ⌂
     </Link>
   );

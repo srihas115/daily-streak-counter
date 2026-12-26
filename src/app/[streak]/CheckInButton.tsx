@@ -131,9 +131,10 @@ export default function CheckInButton({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [authed, setAuthed] = useState(authenticated);
   const [locked, setLocked] = useState(false);
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loginError, setLoginError] = useState<string | null>(null);
-  const passwordInputRef = useRef<HTMLInputElement>(null);
+  const emailInputRef = useRef<HTMLInputElement>(null);
 
   const timezones = useMemo(listTimezones, []);
 
@@ -159,7 +160,7 @@ export default function CheckInButton({
     if (!authed) {
       setLocked(true);
       setLoginError(null);
-      requestAnimationFrame(() => passwordInputRef.current?.focus());
+      requestAnimationFrame(() => emailInputRef.current?.focus());
       return;
     }
 
@@ -182,9 +183,9 @@ export default function CheckInButton({
     setPending(true);
     setLoginError(null);
     try {
-      const outcome = await loginAndCheckInAction(slug, password);
+      const outcome = await loginAndCheckInAction(slug, email, password);
       if (!outcome.ok) {
-        setLoginError("Incorrect password");
+        setLoginError("Could not sign in. Check your email and password.");
         return;
       }
       applyResult(outcome.result);
@@ -308,17 +309,17 @@ export default function CheckInButton({
 
           {locked ? (
             <form className="password-inline" onSubmit={handlePasswordSubmit}>
-              <input
-                ref={passwordInputRef}
+              <input type="email" autoComplete="username" required ref={emailInputRef}
+                aria-label="Email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
+              <input autoComplete="current-password" required aria-label="Password"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Password"
                 disabled={pending}
-                autoFocus
               />
               <div className="password-inline-actions">
-                <button type="submit" disabled={pending || !password}>
+                <button type="submit" disabled={pending || !email || !password}>
                   Check in ✓
                 </button>
                 <button
