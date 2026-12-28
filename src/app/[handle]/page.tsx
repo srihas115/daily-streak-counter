@@ -3,19 +3,19 @@ import { getCurrentUser } from "@/lib/auth";
 import { isValidSlug } from "@/lib/session";
 import { ensureUserProfile } from "@/lib/settings";
 
-export default async function LegacyStreakPage({
+export default async function HandleOrLegacyStreakPage({
   params,
   searchParams,
 }: {
-  params: Promise<{ streak: string }>;
+  params: Promise<{ handle: string }>;
   searchParams: Promise<{ key?: string }>;
 }) {
-  const [{ streak }, { key }, user] = await Promise.all([
+  const [{ handle }, { key }, user] = await Promise.all([
     params,
     searchParams,
     getCurrentUser(),
   ]);
-  const segment = decodeURIComponent(streak).toLowerCase();
+  const segment = decodeURIComponent(handle).toLowerCase();
   const suffix = key ? `?key=${encodeURIComponent(key)}` : "";
 
   if (!user) notFound();

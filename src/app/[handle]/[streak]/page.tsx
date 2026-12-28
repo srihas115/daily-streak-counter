@@ -3,7 +3,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { isValidSlug } from "@/lib/session";
 import { getProfileByHandle } from "@/lib/settings";
 import { getStreakDisplay } from "@/lib/streaks";
-import CheckInButton from "@/app/[streak]/CheckInButton";
+import CheckInButton from "./CheckInButton";
 
 export default async function UserStreakPage({
   params,

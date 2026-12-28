@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { createStreakAction } from "./actions";
-import { checkInAction } from "./[streak]/actions";
+import { checkInAction } from "./[handle]/[streak]/actions";
 import type { StreakDisplay } from "@/lib/streaks";
 
 type Streak = StreakDisplay & { checkedInToday: boolean };
