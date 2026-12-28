@@ -22,8 +22,8 @@ function Calendar() {
   </svg>;
 }
 
-export default function Dashboard({ streaks, accessKey, description }: {
-  streaks: Streak[]; accessKey: string | null; description: string;
+export default function Dashboard({ handle, streaks, accessKey, description }: {
+  handle: string; streaks: Streak[]; accessKey: string | null; description: string;
 }) {
   const router = useRouter();
   const [adding, setAdding] = useState(false);
@@ -55,7 +55,10 @@ export default function Dashboard({ streaks, accessKey, description }: {
   return <main className="dashboard">
     <header>
       <div><h1>My streaks</h1>
-        {!!streaks.length && <p aria-live="polite">{done} of {streaks.length} checked in today</p>}
+        <p aria-live="polite">
+          {streaks.length ? `${done} of ${streaks.length} checked in today · ` : ""}
+          <code>/{handle}/</code>
+        </p>
       </div>
       {!!streaks.length && !adding && <button onClick={() => setAdding(true)}>＋ New streak</button>}
     </header>
@@ -64,7 +67,7 @@ export default function Dashboard({ streaks, accessKey, description }: {
       <label htmlFor="streak-name">New streak</label>
       <input id="streak-name" type="text" autoFocus maxLength={64} value={name} placeholder="e.g. Morning walk"
         onChange={e => setName(e.target.value)} />
-      <small>{slug ? "Your link ends in /" + slug : "Use letters or numbers to create a link."}</small>
+      <small>{slug ? `Your link ends in /${handle}/${slug}` : "Use letters or numbers to create a link."}</small>
       <div><button type="button" className="secondary" onClick={() => { setAdding(false); setError(""); }}>Cancel</button>
       <button disabled={!slug || pending !== null}>Create streak</button></div>
     </form>}
@@ -75,7 +78,7 @@ export default function Dashboard({ streaks, accessKey, description }: {
     </section>}
     <div className="streak-grid">
       {ordered.map(s => <article key={s.slug}>
-        <Link href={{ pathname: "/" + encodeURIComponent(s.slug), query: accessKey ? { key: accessKey } : {} }}>
+        <Link href={{ pathname: `/${encodeURIComponent(handle)}/${encodeURIComponent(s.slug)}`, query: accessKey ? { key: accessKey } : {} }}>
           <h2><span>{s.slug.replaceAll("-", " ")}</span><span aria-hidden="true">↗</span></h2>
           {s.description && <p>{s.description}</p>}
           <div className="days"><strong>{s.count}</strong> {s.count === 1 ? "day" : "days"}</div>

@@ -1,19 +1,31 @@
-import { isAuthenticated } from "@/lib/auth";
-import { getAppSettings } from "@/lib/settings";
-import { listAllStreaks } from "@/lib/streaks";
+import { getCurrentUser } from "@/lib/auth";
+import { ensureUserProfile } from "@/lib/settings";
+import { listUserStreaks } from "@/lib/streaks";
 import HomeView from "./HomeView";
 
 export default async function Home() {
-  const authenticated = await isAuthenticated();
-  const [settings, streaks] = await Promise.all([
-    getAppSettings(),
-    authenticated ? listAllStreaks() : [],
+  const user = await getCurrentUser();
+  if (!user) {
+    return (
+      <HomeView
+        authenticated={false}
+        handle=""
+        siteDescription=""
+        streaks={[]}
+      />
+    );
+  }
+
+  const [profile, streaks] = await Promise.all([
+    ensureUserProfile(user),
+    listUserStreaks(user.id),
   ]);
 
   return (
     <HomeView
-      authenticated={authenticated}
-      siteDescription={settings.siteDescription}
+      authenticated={true}
+      handle={profile.handle}
+      siteDescription={profile.siteDescription}
       streaks={streaks}
     />
   );

@@ -1,19 +1,25 @@
 "use server";
 
 import { database } from "@/lib/database";
-import { authRequest, saveSession, clearSession, hasSessionCookie, requireAuthenticated } from "@/lib/auth";
-import { authConfigured, isOwner, normalizeEmail, validateNewPassword } from "@/lib/session";
-import { setSiteDescription } from "@/lib/settings";
+import { authRequest, saveSession, clearSession, hasSessionCookie, requireUser } from "@/lib/auth";
+import { authConfigured, isAllowedUser, isValidSlug, normalizeEmail, validateNewPassword, type AuthUser } from "@/lib/session";
+import { ensureUserProfile, setSiteDescription } from "@/lib/settings";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 
-export async function loginAction(email: string, password: string) {
+export async function loginAction(email: string, password: string): Promise<{ ok: boolean; verify?: boolean; user?: AuthUser }> {
   if (!authConfigured()) return { ok: false };
-  const response = await authRequest("sign-in/email", { email: email.trim(), password });
+  const normalized = normalizeEmail(email);
+  if (!normalized) return { ok: false };
+  const response = await authRequest("sign-in/email", { email: normalized, password });
   const result = await response.json();
   if (result?.code === "EMAIL_NOT_VERIFIED") return { ok: false, verify: true };
-  if (!response.ok || !isOwner(result?.user)) return { ok: false };
-  return { ok: await saveSession(response) };
+  const user = result?.user as AuthUser | undefined;
+  if (!response.ok || !isAllowedUser(user) || !user) return { ok: false };
+  const saved = await saveSession(response);
+  if (!saved) return { ok: false };
+  await ensureUserProfile(user);
+  return { ok: true, user };
 }
 
 export async function logoutAction() {
@@ -30,7 +36,7 @@ export async function logoutAction() {
 }
 
 export async function changePasswordAction(currentPassword: string, newPassword: string) {
-  await requireAuthenticated();
+  await requireUser();
   if (validateNewPassword(newPassword)) return false;
   const response = await authRequest("change-password", {
     currentPassword, newPassword, revokeOtherSessions: true,
@@ -41,11 +47,13 @@ export async function changePasswordAction(currentPassword: string, newPassword:
 }
 
 export async function setSiteDescriptionAction(text: string): Promise<void> {
-  await requireAuthenticated();
-  await setSiteDescription(text);
+  const user = await requireUser();
+  await ensureUserProfile(user);
+  await setSiteDescription(user.id, text);
+  revalidatePath("/", "layout");
 }
 
-// Per-browser display preference, not owner-only data — no auth required.
+// Per-browser display preference, not user-specific data — no auth required.
 export async function setThemeAction(theme: "light" | "dark" | "system"): Promise<void> {
   const store = await cookies();
   if (theme === "system") {
@@ -104,14 +112,22 @@ export async function resetPasswordAction(
 }
 
 export async function verifyEmailAction(email: string, otp: string) {
-  const response = await authRequest("email-otp/verify-email", { email: email.trim(), otp: otp.trim() });
+  const normalized = normalizeEmail(email);
+  if (!normalized) return false;
+  const response = await authRequest("email-otp/verify-email", { email: normalized, otp: otp.trim() });
   return response.ok;
 }
 
 export async function createStreakAction(slug: string) {
-  await requireAuthenticated();
-  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 64) return false;
-  const rows = await database()`insert into streaks (slug) values (${slug})
-    on conflict do nothing returning slug`;
+  const user = await requireUser();
+  if (!isValidSlug(slug)) return false;
+  await ensureUserProfile(user);
+  const rows = await database()`
+    insert into public.streaks (user_id, slug)
+    values (${user.id}, ${slug})
+    on conflict do nothing
+    returning slug
+  `;
+  if (rows.length > 0) revalidatePath("/", "layout");
   return rows.length > 0;
 }

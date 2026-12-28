@@ -14,11 +14,12 @@ type Streak = StreakDisplay & { checkedInToday: boolean };
 
 type Props = {
   authenticated: boolean;
+  handle: string;
   siteDescription: string;
   streaks: Streak[];
 };
 
-export default function HomeView({ authenticated, siteDescription, streaks }: Props) {
+export default function HomeView({ authenticated, handle, siteDescription, streaks }: Props) {
   const key = useSearchParams().get("key");
 
   const router = useRouter();
@@ -38,6 +39,10 @@ export default function HomeView({ authenticated, siteDescription, streaks }: Pr
   const [passwordChangeMsg, setPasswordChangeMsg] = useState<{ text: string; tone: "ok" | "err" } | null>(null);
   const [descDraft, setDescDraft] = useState(siteDescription);
   const [descPending, setDescPending] = useState(false);
+
+  useEffect(() => {
+    setDescDraft(siteDescription);
+  }, [siteDescription]);
 
   useEffect(() => {
     function handleGoHome() {
@@ -163,6 +168,11 @@ export default function HomeView({ authenticated, siteDescription, streaks }: Pr
             </button>
             <h2 className="settings-title">Settings</h2>
 
+            <div style={{ width: "100%", marginBottom: 20, textAlign: "left" }}>
+              <div className="settings-label">Your streak URL</div>
+              <code className="user-url-badge">/{handle}/</code>
+            </div>
+
             <form className="settings-form" onSubmit={handleChangePassword}>
               <label className="settings-label" htmlFor="new-password">
                 Change password
@@ -285,7 +295,7 @@ export default function HomeView({ authenticated, siteDescription, streaks }: Pr
               </div>
             ) : null}
 
-            {authenticated ? <Dashboard streaks={streaks} accessKey={key} description={siteDescription} />
+            {authenticated ? <Dashboard handle={handle} streaks={streaks} accessKey={key} description={siteDescription} />
               : siteDescription && <div className="site-description">{siteDescription}</div>}
 
           </div>

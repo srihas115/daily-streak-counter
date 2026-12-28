@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { authConfigured, isOwner, sessionCookieOptions } from "./session";
+import { authConfigured, isAllowedUser, sessionCookieOptions, type AuthUser } from "./session";
 
 const name = "dsc_neon";
 export async function authRequest(path: string, body?: object) {
@@ -32,12 +32,24 @@ export async function clearSession() {
   (await cookies()).set(name, "", { ...sessionCookieOptions(), maxAge: 0 });
 }
 
-export async function isAuthenticated() {
-  if (!authConfigured() || !(await cookies()).has(name)) return false;
+export async function getCurrentUser(): Promise<AuthUser | null> {
+  if (!authConfigured() || !(await cookies()).has(name)) return null;
   const response = await authRequest("get-session");
-  return response.ok && isOwner((await response.json())?.user);
+  if (!response.ok) return null;
+  const user = (await response.json())?.user as AuthUser | undefined;
+  return isAllowedUser(user) ? user! : null;
+}
+
+export async function isAuthenticated() {
+  return Boolean(await getCurrentUser());
+}
+
+export async function requireUser(): Promise<AuthUser> {
+  const user = await getCurrentUser();
+  if (!user) throw new Error("Not authenticated");
+  return user;
 }
 
 export async function requireAuthenticated() {
-  if (!(await isAuthenticated())) throw new Error("Not authenticated");
+  await requireUser();
 }

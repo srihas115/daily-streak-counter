@@ -465,6 +465,16 @@ code {
   margin-bottom: 0;
 }
 
+.user-url-badge {
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  font-size: 14px;
+  color: var(--fg);
+}
+
 .reset-heading {
   font-size: 15px;
   font-weight: 700;

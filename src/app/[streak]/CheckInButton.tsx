@@ -8,8 +8,10 @@ import PasswordSetup from "@/app/PasswordSetup";
 import { checkInAction, loginAndCheckInAction, setDescriptionAction, setTimezoneAction } from "./actions";
 
 type Props = {
+  handle: string;
   slug: string;
   authenticated: boolean;
+  signedInAsOther?: boolean;
   initialCount: number;
   initialLongest: number;
   initialNextMilestone: number;
@@ -103,8 +105,10 @@ function playDing() {
 }
 
 export default function CheckInButton({
+  handle,
   slug,
   authenticated,
+  signedInAsOther = false,
   initialCount,
   initialLongest,
   initialNextMilestone,
@@ -132,6 +136,7 @@ export default function CheckInButton({
   const [pop, setPop] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [authed, setAuthed] = useState(authenticated);
+  const [otherSignedIn, setOtherSignedIn] = useState(signedInAsOther);
   const [locked, setLocked] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [email, setEmail] = useState("");
@@ -186,14 +191,15 @@ export default function CheckInButton({
     setPending(true);
     setLoginError(null);
     try {
-      const outcome = await loginAndCheckInAction(slug, email, password);
+      const outcome = await loginAndCheckInAction(handle, slug, email, password);
       if (!outcome.ok) {
-        setLoginError("Could not sign in. Check your email and password.");
+        setLoginError(outcome.error ?? "Could not sign in. Check your email and password.");
         return;
       }
       applyResult(outcome.result);
       setCheckedInToday(true);
       setAuthed(true);
+      setOtherSignedIn(false);
       setLocked(false);
       setPassword("");
       setPop(true);
@@ -235,6 +241,7 @@ export default function CheckInButton({
 
   function handleLoggedOut() {
     setAuthed(false);
+    setOtherSignedIn(false);
     setSettingsOpen(false);
     setLocked(false);
     setResetting(false);
@@ -258,6 +265,8 @@ export default function CheckInButton({
           </button>
           {!settingsOpen && <LogoutButton variant="icon" onLoggedOut={handleLoggedOut} />}
         </>
+      ) : otherSignedIn ? (
+        <LogoutButton variant="icon" onLoggedOut={handleLoggedOut} />
       ) : null}
 
       {settingsOpen && authed ? (
@@ -318,7 +327,7 @@ export default function CheckInButton({
         <div className={`wrap page-fade${checkedInToday ? " checked-in" : ""}`}>
           <div className="app-header">
             You are on <span className="app-name">Daily Streak Counter</span> for{" "}
-            <span className="streak-path">/{slug}</span>
+            <span className="streak-path">/{handle}/{slug}</span>
           </div>
           {description ? <div className="streak-description">{description}</div> : null}
           <div className={`count${pop ? " pop" : ""}`}>{count}</div>
@@ -377,6 +386,10 @@ export default function CheckInButton({
                 {loginError ? <div className="login-error">{loginError}</div> : null}
               </form>
             )
+          ) : otherSignedIn ? (
+            <div className="reset-note" style={{ marginTop: 18 }}>
+              Viewing /{handle}/{slug} (read-only)
+            </div>
           ) : (
             <button onClick={handleClick} disabled={checkedInToday || pending}>
               {checkedInToday ? "Done for today" : authed ? "Check in ✓" : "🔒 Check in"}

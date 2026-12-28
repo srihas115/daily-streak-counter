@@ -4,6 +4,7 @@ export const DEFAULT_TIMEZONE = "America/Chicago";
 const FIXED_MILESTONES = [1, 3, 7, 10, 14, 30, 60, 90, 100, 150, 200, 300, 365];
 
 export type StreakRow = {
+  user_id: string;
   slug: string;
   count: number;
   longest: number;
@@ -40,8 +41,9 @@ export function nextMilestone(count: number): number {
   return m;
 }
 
-function defaultRow(slug: string): StreakRow {
+function defaultRow(userId: string, slug: string): StreakRow {
   return {
+    user_id: userId,
     slug,
     count: 0,
     longest: 0,
@@ -53,9 +55,12 @@ function defaultRow(slug: string): StreakRow {
   };
 }
 
-async function loadStreak(slug: string): Promise<StreakRow> {
-  const [row] = await database()`select * from streaks where slug = ${slug}`;
-  return row ? row as StreakRow : defaultRow(slug);
+async function loadStreak(userId: string, slug: string): Promise<StreakRow> {
+  const [row] = await database()`
+    select * from public.streaks
+    where user_id = ${userId} and slug = ${slug}
+  `;
+  return row ? (row as StreakRow) : defaultRow(userId, slug);
 }
 
 export type StreakDisplay = {
@@ -93,29 +98,41 @@ export function displayStreak(row: StreakRow, today = todayInZone(row.timezone))
   return { ...toDisplay(current, today), checkedInToday: diff <= 0 };
 }
 
-export async function getStreakDisplay(slug: string) {
-  return displayStreak(await loadStreak(slug));
+export async function getStreakDisplay(userId: string, slug: string) {
+  return displayStreak(await loadStreak(userId, slug));
 }
 
-export async function listAllStreaks() {
-  const rows = await database()`select * from streaks order by slug`;
-  return rows.map(row => displayStreak(row as StreakRow));
+export async function listUserStreaks(userId: string) {
+  const rows = await database()`
+    select * from public.streaks
+    where user_id = ${userId}
+    order by slug
+  `;
+  return rows.map((row) => displayStreak(row as StreakRow));
 }
 
-export async function checkIn(slug: string): Promise<StreakDisplay> {
-  const [row] = await database()`select * from check_in_streak(${slug})`;
+export async function checkIn(userId: string, slug: string): Promise<StreakDisplay> {
+  const [row] = await database()`select * from public.check_in_streak(${userId}, ${slug})`;
   return displayStreak(row as StreakRow);
 }
 
-export async function setTimezone(slug: string, timezone: string) {
+export async function setTimezone(userId: string, slug: string, timezone: string) {
   todayInZone(timezone);
-  const [row] = await database()`insert into streaks(slug, timezone) values (${slug}, ${timezone})
-    on conflict(slug) do update set timezone = excluded.timezone returning *`;
+  const [row] = await database()`
+    insert into public.streaks (user_id, slug, timezone)
+    values (${userId}, ${slug}, ${timezone})
+    on conflict (user_id, slug) do update set timezone = excluded.timezone
+    returning *
+  `;
   return displayStreak(row as StreakRow);
 }
 
-export async function setDescription(slug: string, description: string) {
-  const [row] = await database()`insert into streaks(slug, description) values (${slug}, ${description})
-    on conflict(slug) do update set description = excluded.description returning *`;
+export async function setDescription(userId: string, slug: string, description: string) {
+  const [row] = await database()`
+    insert into public.streaks (user_id, slug, description)
+    values (${userId}, ${slug}, ${description})
+    on conflict (user_id, slug) do update set description = excluded.description
+    returning *
+  `;
   return displayStreak(row as StreakRow);
 }
