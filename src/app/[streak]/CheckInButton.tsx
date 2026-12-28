@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
 import { setThemeAction } from "@/app/actions";
+import LogoutButton from "@/app/LogoutButton";
+import PasswordSetup from "@/app/PasswordSetup";
 import { checkInAction, loginAndCheckInAction, setDescriptionAction, setTimezoneAction } from "./actions";
 
 type Props = {
@@ -131,6 +133,7 @@ export default function CheckInButton({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [authed, setAuthed] = useState(authenticated);
   const [locked, setLocked] = useState(false);
+  const [resetting, setResetting] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loginError, setLoginError] = useState<string | null>(null);
@@ -230,19 +233,31 @@ export default function CheckInButton({
     router.refresh();
   }
 
+  function handleLoggedOut() {
+    setAuthed(false);
+    setSettingsOpen(false);
+    setLocked(false);
+    setResetting(false);
+    setPassword("");
+    setLoginError(null);
+  }
+
   const rangeLabel = longestRangeLabel(longest, longestStartDate, longestEndDate, longestOngoing);
 
   return (
     <div className="page">
       {authed ? (
-        <button
-          type="button"
-          className="gear-btn"
-          aria-label={settingsOpen ? "Close settings" : "Settings"}
-          onClick={() => setSettingsOpen((open) => !open)}
-        >
-          ⚙
-        </button>
+        <>
+          <button
+            type="button"
+            className="gear-btn"
+            aria-label={settingsOpen ? "Close settings" : "Settings"}
+            onClick={() => setSettingsOpen((open) => !open)}
+          >
+            ⚙
+          </button>
+          {!settingsOpen && <LogoutButton variant="icon" onLoggedOut={handleLoggedOut} />}
+        </>
       ) : null}
 
       {settingsOpen && authed ? (
@@ -295,6 +310,8 @@ export default function CheckInButton({
                 Dark
               </button>
             </div>
+
+            <LogoutButton variant="panel" onLoggedOut={handleLoggedOut} />
           </div>
         </div>
       ) : (
@@ -308,34 +325,58 @@ export default function CheckInButton({
           <div className="label">day streak</div>
 
           {locked ? (
-            <form className="password-inline" onSubmit={handlePasswordSubmit}>
-              <input type="email" autoComplete="username" required ref={emailInputRef}
-                aria-label="Email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
-              <input autoComplete="current-password" required aria-label="Password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Password"
-                disabled={pending}
+            resetting ? (
+              <PasswordSetup
+                initialEmail={email}
+                onClose={(updatedEmail) => {
+                  if (updatedEmail) setEmail(updatedEmail);
+                  setPassword("");
+                  setLoginError(null);
+                  setResetting(false);
+                }}
               />
-              <div className="password-inline-actions">
-                <button type="submit" disabled={pending || !email || !password}>
-                  Check in ✓
-                </button>
+            ) : (
+              <form className="password-inline" onSubmit={handlePasswordSubmit}>
+                <input type="email" autoComplete="username" required ref={emailInputRef}
+                  aria-label="Email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
+                <input autoComplete="current-password" required aria-label="Password"
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Password"
+                  disabled={pending}
+                />
+                <div className="password-inline-actions">
+                  <button type="submit" disabled={pending || !email || !password}>
+                    Check in ✓
+                  </button>
+                  <button
+                    type="button"
+                    className="password-cancel"
+                    onClick={() => {
+                      setLocked(false);
+                      setResetting(false);
+                      setPassword("");
+                      setLoginError(null);
+                    }}
+                  >
+                    Cancel
+                  </button>
+                </div>
                 <button
                   type="button"
                   className="password-cancel"
                   onClick={() => {
-                    setLocked(false);
-                    setPassword("");
                     setLoginError(null);
+                    setPassword("");
+                    setResetting(true);
                   }}
                 >
-                  Cancel
+                  Forgot or reset password?
                 </button>
-              </div>
-              {loginError ? <div className="login-error">{loginError}</div> : null}
-            </form>
+                {loginError ? <div className="login-error">{loginError}</div> : null}
+              </form>
+            )
           ) : (
             <button onClick={handleClick} disabled={checkedInToday || pending}>
               {checkedInToday ? "Done for today" : authed ? "Check in ✓" : "🔒 Check in"}

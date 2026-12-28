@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { authConfigured, isOwner } from "./session";
+import { authConfigured, isOwner, sessionCookieOptions } from "./session";
 
 const name = "dsc_neon";
 export async function authRequest(path: string, body?: object) {
@@ -20,14 +20,16 @@ export async function saveSession(response: Response) {
   const token = response.headers.getSetCookie().map(v => v.split(";")[0])
     .find(pair => /session[_-]token=.+/i.test(pair));
   if (!token) return false;
-  const secure = process.env.NODE_ENV === "production";
-  (await cookies()).set(name, token, { path: "/", secure, httpOnly: true,
-    sameSite: secure ? "none" : "lax", maxAge: 7 * 86400 });
+  (await cookies()).set(name, token, { ...sessionCookieOptions(), maxAge: 7 * 86400 });
   return true;
 }
 
+export async function hasSessionCookie() {
+  return (await cookies()).has(name);
+}
+
 export async function clearSession() {
-  (await cookies()).delete(name);
+  (await cookies()).set(name, "", { ...sessionCookieOptions(), maxAge: 0 });
 }
 
 export async function isAuthenticated() {

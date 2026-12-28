@@ -4,7 +4,8 @@ import Dashboard from "./Dashboard";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { StreakDisplay } from "@/lib/streaks";
-import { verifyEmailAction, changePasswordAction, loginAction, logoutAction, setSiteDescriptionAction, setThemeAction } from "./actions";
+import { verifyEmailAction, changePasswordAction, loginAction, setSiteDescriptionAction, setThemeAction } from "./actions";
+import LogoutButton from "./LogoutButton";
 import PasswordSetup from "./PasswordSetup";
 import Footer from "./Footer";
 import { GO_HOME_EVENT } from "./Nav";
@@ -33,7 +34,8 @@ export default function HomeView({ authenticated, siteDescription, streaks }: Pr
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [newPasswordConfirm, setNewPasswordConfirm] = useState("");
-  const [passwordChangeMsg, setPasswordChangeMsg] = useState<string | null>(null);
+  const [passwordPending, setPasswordPending] = useState(false);
+  const [passwordChangeMsg, setPasswordChangeMsg] = useState<{ text: string; tone: "ok" | "err" } | null>(null);
   const [descDraft, setDescDraft] = useState(siteDescription);
   const [descPending, setDescPending] = useState(false);
 
@@ -78,23 +80,34 @@ export default function HomeView({ authenticated, siteDescription, streaks }: Pr
 
   async function handleChangePassword(e: React.FormEvent) {
     e.preventDefault();
+    if (passwordPending) return;
     setPasswordChangeMsg(null);
     if (newPassword.length < 12) {
-      setPasswordChangeMsg("Use at least 12 characters");
+      setPasswordChangeMsg({ text: "Use at least 12 characters.", tone: "err" });
       return;
     }
     if (newPassword !== newPasswordConfirm) {
-      setPasswordChangeMsg("Passwords don't match");
+      setPasswordChangeMsg({ text: "Passwords don't match.", tone: "err" });
       return;
     }
-    if (!(await changePasswordAction(currentPassword, newPassword))) {
-      setPasswordChangeMsg("Could not update password. Try a different password or sign in again.");
-      return;
+    setPasswordPending(true);
+    try {
+      if (!(await changePasswordAction(currentPassword, newPassword))) {
+        setPasswordChangeMsg({
+          text: "Could not update password. Check your current password or sign in again.",
+          tone: "err",
+        });
+        return;
+      }
+      setCurrentPassword("");
+      setNewPassword("");
+      setNewPasswordConfirm("");
+      setPasswordChangeMsg({ text: "Password updated.", tone: "ok" });
+    } catch {
+      setPasswordChangeMsg({ text: "Could not reach the sign-in service. Please retry.", tone: "err" });
+    } finally {
+      setPasswordPending(false);
     }
-    setCurrentPassword("");
-    setNewPassword("");
-    setNewPasswordConfirm("");
-    setPasswordChangeMsg("Password updated");
   }
 
   async function handleDescriptionSave() {
@@ -113,18 +126,33 @@ export default function HomeView({ authenticated, siteDescription, streaks }: Pr
     router.refresh();
   }
 
+  function handleLoggedOut() {
+    setSettingsOpen(false);
+    setSettingUp(false);
+    setVerify(false);
+    setPassword("");
+    setCurrentPassword("");
+    setNewPassword("");
+    setNewPasswordConfirm("");
+    setPasswordChangeMsg(null);
+    setLoginError(null);
+  }
+
 
   return (
     <div className="page home-page">
       {authenticated ? (
-        <button
-          type="button"
-          className="gear-btn"
-          aria-label={settingsOpen ? "Close settings" : "Settings"}
-          onClick={() => setSettingsOpen((open) => !open)}
-        >
-          ⚙
-        </button>
+        <>
+          <button
+            type="button"
+            className="gear-btn"
+            aria-label={settingsOpen ? "Close settings" : "Settings"}
+            onClick={() => setSettingsOpen((open) => !open)}
+          >
+            ⚙
+          </button>
+          {!settingsOpen && <LogoutButton variant="icon" onLoggedOut={handleLoggedOut} />}
+        </>
       ) : null}
 
       <div className="wrap home-wrap">
@@ -135,31 +163,51 @@ export default function HomeView({ authenticated, siteDescription, streaks }: Pr
             </button>
             <h2 className="settings-title">Settings</h2>
 
-            <form onSubmit={handleChangePassword} style={{ width: "100%" }}>
+            <form className="settings-form" onSubmit={handleChangePassword}>
               <label className="settings-label" htmlFor="new-password">
                 Change password
               </label>
-              <input type="password" autoComplete="current-password" required
-                placeholder="Current password" value={currentPassword}
-                onChange={e => setCurrentPassword(e.target.value)} />
+              <input
+                type="password"
+                autoComplete="current-password"
+                required
+                placeholder="Current password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                disabled={passwordPending}
+              />
               <input
                 id="new-password"
                 type="password"
+                autoComplete="new-password"
+                required
+                minLength={12}
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="New password"
+                placeholder="New password (12+ characters)"
+                disabled={passwordPending}
               />
               <input
                 type="password"
+                autoComplete="new-password"
+                required
+                minLength={12}
                 value={newPasswordConfirm}
                 onChange={(e) => setNewPasswordConfirm(e.target.value)}
                 placeholder="Confirm new password"
-                style={{ marginTop: 8 }}
+                disabled={passwordPending}
               />
-              <button type="submit" style={{ width: "100%" }}>
-                Update password
+              <button type="submit" style={{ width: "100%", marginTop: 4 }} disabled={passwordPending}>
+                {passwordPending ? "Updating…" : "Update password"}
               </button>
-              {passwordChangeMsg ? <div className="settings-note">{passwordChangeMsg}</div> : null}
+              {passwordChangeMsg ? (
+                <div
+                  role={passwordChangeMsg.tone === "err" ? "alert" : "status"}
+                  className={passwordChangeMsg.tone === "err" ? "login-error" : "status-ok"}
+                >
+                  {passwordChangeMsg.text}
+                </div>
+              ) : null}
             </form>
 
             <label className="settings-label" htmlFor="site-desc" style={{ marginTop: 20 }}>
@@ -191,9 +239,7 @@ export default function HomeView({ authenticated, siteDescription, streaks }: Pr
               </button>
             </div>
 
-            <form action={logoutAction}>
-              <button type="submit">Sign out</button>
-            </form>
+            <LogoutButton variant="panel" onLoggedOut={handleLoggedOut} />
           </div>
         ) : (
           <div className="page-fade home-main">
@@ -201,7 +247,17 @@ export default function HomeView({ authenticated, siteDescription, streaks }: Pr
 
             {!authenticated ? (
               <div className="landing-choice">
-                {settingUp ? <PasswordSetup email={email} onClose={() => setSettingUp(false)} /> : (
+                {settingUp ? (
+                  <PasswordSetup
+                    initialEmail={email}
+                    onClose={(updatedEmail) => {
+                      if (updatedEmail) setEmail(updatedEmail);
+                      setPassword("");
+                      setLoginError(null);
+                      setSettingUp(false);
+                    }}
+                  />
+                ) : (
                   <form className="password-inline" onSubmit={handleLoginSubmit}>
                     <input type="email" autoComplete="username" required autoFocus
                       aria-label="Email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -218,12 +274,11 @@ export default function HomeView({ authenticated, siteDescription, streaks }: Pr
                       </button>
                     </div>
                     <button type="button" className="password-cancel" onClick={() => {
-                      if (!email.trim()) return setLoginError("Enter your email first.");
                       setLoginError(null);
                       setPassword("");
                       setVerify(false);
                       setSettingUp(true);
-                    }}>Set or reset password</button>
+                    }}>Forgot or reset password?</button>
                     {loginError ? <div className="login-error">{loginError}</div> : null}
                   </form>
                 )}
