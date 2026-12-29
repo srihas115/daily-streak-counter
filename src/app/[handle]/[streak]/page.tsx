@@ -30,6 +30,8 @@ export default async function UserStreakPage({
       slug={slug}
       authenticated={isOwner}
       signedInAsOther={Boolean(user && !isOwner)}
+      initialAllowUndo={isOwner && display.allowUndo}
+      initialCanUndo={isOwner && display.canUndo}
       initialCount={display.count}
       initialLongest={display.longest}
       initialNextMilestone={display.nextMilestone}

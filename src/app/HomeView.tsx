@@ -19,7 +19,24 @@ type Props = {
   streaks: Streak[];
 };
 
-export default function HomeView({ authenticated, handle, siteDescription, streaks }: Props) {
+// Settings, password recovery and streak creation all share the / route.
+// Reset the entire view so nested forms also return to their initial state.
+export default function HomeView(props: Props) {
+  const [revision, setRevision] = useState(0);
+
+  useEffect(() => {
+    function handleGoHome() {
+      setRevision(value => value + 1);
+      window.scrollTo(0, 0);
+    }
+    window.addEventListener(GO_HOME_EVENT, handleGoHome);
+    return () => window.removeEventListener(GO_HOME_EVENT, handleGoHome);
+  }, []);
+
+  return <HomeContent key={revision} {...props} />;
+}
+
+function HomeContent({ authenticated, handle, siteDescription, streaks }: Props) {
   const key = useSearchParams().get("key");
 
   const router = useRouter();
@@ -43,14 +60,6 @@ export default function HomeView({ authenticated, handle, siteDescription, strea
   useEffect(() => {
     setDescDraft(siteDescription);
   }, [siteDescription]);
-
-  useEffect(() => {
-    function handleGoHome() {
-      setSettingsOpen(false);
-    }
-    window.addEventListener(GO_HOME_EVENT, handleGoHome);
-    return () => window.removeEventListener(GO_HOME_EVENT, handleGoHome);
-  }, []);
 
   async function handleLoginSubmit(e: React.FormEvent) {
     e.preventDefault();

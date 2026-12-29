@@ -5,13 +5,15 @@ import { useMemo, useRef, useState } from "react";
 import { setThemeAction } from "@/app/actions";
 import LogoutButton from "@/app/LogoutButton";
 import PasswordSetup from "@/app/PasswordSetup";
-import { checkInAction, loginAndCheckInAction, setDescriptionAction, setTimezoneAction } from "./actions";
+import { checkInAction, undoTodayAction, setAllowUndoAction, loginAndCheckInAction, setDescriptionAction, setTimezoneAction } from "./actions";
 
 type Props = {
   handle: string;
   slug: string;
   authenticated: boolean;
   signedInAsOther?: boolean;
+  initialAllowUndo: boolean;
+  initialCanUndo: boolean;
   initialCount: number;
   initialLongest: number;
   initialNextMilestone: number;
@@ -109,6 +111,8 @@ export default function CheckInButton({
   slug,
   authenticated,
   signedInAsOther = false,
+  initialAllowUndo,
+  initialCanUndo,
   initialCount,
   initialLongest,
   initialNextMilestone,
@@ -146,7 +150,13 @@ export default function CheckInButton({
 
   const timezones = useMemo(listTimezones, []);
 
+  const [allowUndo, setAllowUndo] = useState(initialAllowUndo);
+  const [canUndo, setCanUndo] = useState(initialCanUndo);
+  const [savingUndo, setSavingUndo] = useState(false);
+
   function applyResult(result: {
+    allowUndo: boolean;
+    canUndo: boolean;
     count: number;
     longest: number;
     nextMilestone: number;
@@ -154,12 +164,49 @@ export default function CheckInButton({
     longestEndDate: string | null;
     longestOngoing: boolean;
   }) {
+    setAllowUndo(result.allowUndo);
+    setCanUndo(result.canUndo);
     setCount(result.count);
     setLongest(result.longest);
     setGoal(result.nextMilestone);
     setLongestStartDate(result.longestStartDate);
     setLongestEndDate(result.longestEndDate);
     setLongestOngoing(result.longestOngoing);
+  }
+
+  const [undoError, setUndoError] = useState("");
+
+  async function changeUndoSetting(enabled: boolean) {
+    setSavingUndo(true);
+    setUndoError("");
+    try {
+      const result = await setAllowUndoAction(slug, enabled);
+      applyResult(result);
+      setCheckedInToday(result.checkedInToday);
+    } catch {
+      setUndoError("Couldn’t save the undo setting. Try again.");
+    } finally {
+      setSavingUndo(false);
+    }
+  }
+
+  async function handleUndo() {
+    setPending(true);
+    setUndoError("");
+    try {
+      const result = await undoTodayAction(slug);
+      applyResult(result);
+      setCheckedInToday(result.checkedInToday);
+      if (result.checkedInToday) {
+        setUndoError("This check-in is locked.");
+      } else {
+        setSettingsOpen(false);
+      }
+    } catch {
+      setUndoError("Couldn’t undo the check-in. Refresh and try again.");
+    } finally {
+      setPending(false);
+    }
   }
 
   async function handleClick() {
@@ -283,7 +330,7 @@ export default function CheckInButton({
               id="tz-select"
               value={timezone}
               onChange={handleTimezoneChange}
-              disabled={tzPending}
+              disabled={tzPending || pending || savingUndo}
             >
               {timezones.map((tz) => (
                 <option key={tz} value={tz}>
@@ -320,6 +367,23 @@ export default function CheckInButton({
               </button>
             </div>
 
+            <label className="settings-label" style={{ marginTop: 20 }}>
+              <input type="checkbox" checked={allowUndo} disabled={savingUndo || pending || tzPending}
+                onChange={e => changeUndoSetting(e.target.checked)} /> Allow same-day undo
+            </label>
+            <div className="settings-note" aria-live="polite">
+              {checkedInToday && !canUndo
+                ? "Today’s check-in is locked. Changes apply to future check-ins."
+                : canUndo ? "Turning this off will lock today’s check-in."
+                : "Enable before checking in to undo it later that day."}
+            </div>
+            {checkedInToday && canUndo && (
+              <button type="button" className="password-cancel" onClick={handleUndo}
+                disabled={savingUndo || pending || tzPending || descPending}>
+                {pending ? "Undoing…" : "Undo today’s check-in"}
+              </button>
+            )}
+            {undoError && <div role="alert" className="login-error">{undoError}</div>}
             <LogoutButton variant="panel" onLoggedOut={handleLoggedOut} />
           </div>
         </div>

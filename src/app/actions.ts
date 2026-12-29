@@ -131,3 +131,13 @@ export async function createStreakAction(slug: string) {
   if (rows.length > 0) revalidatePath("/", "layout");
   return rows.length > 0;
 }
+
+export async function deleteStreakAction(slug: string) {
+  const user = await requireUser();
+  if (!isValidSlug(slug)) throw new Error("Invalid streak");
+  // The composite foreign key cascades only this user's matching check-ins.
+  await database()`
+    delete from public.streaks where user_id = ${user.id} and slug = ${slug}
+  `;
+  revalidatePath("/", "layout");
+}

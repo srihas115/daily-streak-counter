@@ -3,7 +3,7 @@
 import { requireUser } from "@/lib/auth";
 import { isValidSlug } from "@/lib/session";
 import { ensureUserProfile, getProfileByHandle } from "@/lib/settings";
-import { checkIn, setDescription, setTimezone, type StreakDisplay } from "@/lib/streaks";
+import { checkIn, undoToday, setAllowUndo, setDescription, setTimezone, type StreakDisplay } from "@/lib/streaks";
 import { loginAction } from "@/app/actions";
 import { revalidatePath } from "next/cache";
 
@@ -63,4 +63,20 @@ export async function loginAndCheckInAction(
   const result = await checkIn(login.user.id, slug);
   revalidatePath("/", "layout");
   return { ok: true, result };
+}
+
+export async function undoTodayAction(slug: string) {
+  if (!isValidSlug(slug)) throw new Error("Invalid streak");
+  const user = await requireUser();
+  const result = await undoToday(user.id, slug);
+  revalidatePath("/", "layout");
+  return result;
+}
+
+export async function setAllowUndoAction(slug: string, enabled: boolean) {
+  if (!isValidSlug(slug) || typeof enabled !== "boolean") throw new Error("Invalid setting");
+  const user = await requireUser();
+  const result = await setAllowUndo(user.id, slug, enabled);
+  revalidatePath("/", "layout");
+  return result;
 }

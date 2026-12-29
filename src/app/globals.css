@@ -643,3 +643,12 @@ code {
 .track { height: 6px; border-radius: 6px; background: var(--line); }
 .track div { height: 100%; background: linear-gradient(90deg, var(--rusty-spice), var(--orange)); border-radius: inherit; }
 .records { margin: 9px 0 22px; font-size: 13px; flex-wrap: wrap; }
+
+.streak-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.streak-actions > :first-child { flex: 1; }
+.dashboard button.delete-streak { background: transparent; color: var(--muted); padding-inline: 10px; }
+.dashboard button.delete-streak:hover:enabled,
+.dashboard button.delete-streak:focus-visible {
+  color: var(--error);
+  background: color-mix(in srgb, var(--error) 10%, transparent);
+}

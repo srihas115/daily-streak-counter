@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { createStreakAction } from "./actions";
+import { createStreakAction, deleteStreakAction } from "./actions";
 import { checkInAction } from "./[handle]/[streak]/actions";
 import type { StreakDisplay } from "@/lib/streaks";
 
@@ -33,6 +33,21 @@ export default function Dashboard({ handle, streaks, accessKey, description }: {
   const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   const done = streaks.filter(s => s.checkedInToday).length;
   const ordered = [...streaks].sort((a,b) => Number(a.checkedInToday) - Number(b.checkedInToday));
+
+  const [deleting, setDeleting] = useState<string | null>(null);
+
+  async function remove(target: string) {
+    if (!window.confirm(`Delete “${target}” and all its check-ins? This cannot be undone.`)) return;
+    setDeleting(target);
+    setError("");
+    try {
+      await deleteStreakAction(target);
+    } catch {
+      setError("Couldn’t delete the streak. Refresh and try again.");
+    } finally {
+      setDeleting(null);
+    }
+  }
 
   async function save(target: string) {
     setPending(target);
@@ -69,7 +84,7 @@ export default function Dashboard({ handle, streaks, accessKey, description }: {
         onChange={e => setName(e.target.value)} />
       <small>{slug ? `Your link ends in /${handle}/${slug}` : "Use letters or numbers to create a link."}</small>
       <div><button type="button" className="secondary" onClick={() => { setAdding(false); setError(""); }}>Cancel</button>
-      <button disabled={!slug || pending !== null}>Create streak</button></div>
+      <button disabled={!slug || pending !== null || deleting !== null}>Create streak</button></div>
     </form>}
     {error && <p role="alert">{error}</p>}
     {!streaks.length && !adding && <section className="first-streak">
@@ -85,9 +100,15 @@ export default function Dashboard({ handle, streaks, accessKey, description }: {
           <div className="track"><div style={{width: (100*s.count/s.nextMilestone)+"%"}} /></div>
           <div className="records"><span>Goal · {s.nextMilestone} days</span><span>Best · {s.longest} days</span></div>
         </Link>
-        <button className={s.checkedInToday ? "complete" : "secondary"} disabled={s.checkedInToday || pending !== null}
-          aria-label={(s.checkedInToday ? "Checked in today for " : "Check in for ") + s.slug}
-          onClick={() => save(s.slug)}>{s.checkedInToday ? "✓ Done today" : pending === s.slug ? "Saving…" : "Check in"}</button>
+        <div className="streak-actions">
+          <button className={s.checkedInToday ? "complete" : "secondary"} disabled={s.checkedInToday || pending !== null || deleting !== null}
+            aria-label={(s.checkedInToday ? "Checked in today for " : "Check in for ") + s.slug}
+            onClick={() => save(s.slug)}>{s.checkedInToday ? "✓ Done today" : pending === s.slug ? "Saving…" : "Check in"}</button>
+          <button type="button" className="delete-streak" aria-label={`Delete streak ${s.slug}`}
+            disabled={pending !== null || deleting !== null} onClick={() => remove(s.slug)}>
+            {deleting === s.slug ? "Deleting…" : "Delete"}
+          </button>
+        </div>
       </article>)}
     </div>
   </main>;
